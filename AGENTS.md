@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Keep `public.appointments` inaccessible to `anon` and read availability only through the `public.get_booked_slots` RPC so customer contact details never leak to public visitors; write bookings through `createAppointment` in `src/lib/booking.functions.ts` so Zod validation and the database overlap trigger guard every reservation.
