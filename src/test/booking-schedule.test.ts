@@ -2,13 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import {
   ANY_BARBER_ID,
+  buildSlotLockId,
   buildTimeSlots,
   getNextOpenDate,
+  getSlotLockBlocks,
   isShopOpenDate,
   resolveAvailableBarberId,
   type BookedSlot,
   type ShopBarber,
 } from "@/lib/booking-schedule";
+import {
+  isPromotionCurrentlyActive,
+  productInputSchema,
+  productReservationSchema,
+  type ShopPromotion,
+} from "@/lib/shop-models";
 
 const BARBERS: ShopBarber[] = [
   { id: "barber-vesa", name: "Vesa", role: "Master Barber & Founder" },
@@ -82,5 +90,72 @@ describe("Vesa Barber Shop schedule rules", () => {
     expect(
       resolveAvailableBarberId(ANY_BARBER_ID, BARBERS, "14:00", 30, allTaken),
     ).toBeNull();
+  });
+
+  it("generates atomic 30-minute Firestore lock keys across multi-slot appointments", () => {
+    expect(getSlotLockBlocks("10:00", 30)).toEqual(["10:00"]);
+    expect(getSlotLockBlocks("10:00", 40)).toEqual(["10:00", "10:30"]);
+    expect(getSlotLockBlocks("10:00", 60)).toEqual(["10:00", "10:30"]);
+    expect(buildSlotLockId("2026-12-01", "barber-vesa", "10:30")).toBe(
+      "2026-12-01_barber-vesa_10:30",
+    );
+  });
+});
+
+describe("Vesa shop reservations and offer alerts", () => {
+  it("validates product reservation requires first name, surname, valid phone, and positive quantity", () => {
+    const valid = productReservationSchema.safeParse({
+      productId: "prod-matte-clay",
+      quantity: 2,
+      firstName: "Alex",
+      lastName: "Rivera",
+      phone: "+49 170 5551234",
+    });
+    expect(valid.success).toBe(true);
+
+    const missingSurname = productReservationSchema.safeParse({
+      productId: "prod-matte-clay",
+      quantity: 1,
+      firstName: "Alex",
+      lastName: "",
+      phone: "555-390-1420",
+    });
+    expect(missingSurname.success).toBe(false);
+
+    const badQty = productReservationSchema.safeParse({
+      productId: "prod-matte-clay",
+      quantity: 0,
+      firstName: "Alex",
+      lastName: "Rivera",
+      phone: "555-390-1420",
+    });
+    expect(badQty.success).toBe(false);
+  });
+
+  it("rejects negative or sub-dollar product prices", () => {
+    expect(
+      productInputSchema.safeParse({
+        name: "Beard Balm",
+        description: "Rich cedar conditioning balm.",
+        priceCents: -500,
+        inStock: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("hides inactive or expired promotional alerts", () => {
+    const base: ShopPromotion = {
+      id: "p1",
+      title: "Winter Rebate",
+      message: "20% off cuts",
+      discountLabel: "20% OFF",
+      promoCode: "VESA20",
+      validUntil: "2026-12-10",
+      active: true,
+      createdAt: "2026-11-26T00:00:00.000Z",
+    };
+    expect(isPromotionCurrentlyActive(base, "2026-12-10")).toBe(true);
+    expect(isPromotionCurrentlyActive(base, "2026-12-11")).toBe(false);
+    expect(isPromotionCurrentlyActive({ ...base, active: false }, "2026-12-01")).toBe(false);
   });
 });

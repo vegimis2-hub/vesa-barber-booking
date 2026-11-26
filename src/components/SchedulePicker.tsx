@@ -5,13 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  ANY_BARBER_ID,
   CLOSED_WEEKDAY,
   getUpcomingDates,
   isShopOpenDate,
   MAX_BOOKING_DAYS_AHEAD,
   parseIsoDate,
-  type ShopBarber,
   type TimeSlotOption,
 } from "@/lib/booking-schedule";
 import { cn } from "@/lib/utils";
@@ -38,9 +36,6 @@ function formatChipDay(dateStr: string): { weekday: string; dayNum: string; mont
 }
 
 interface SchedulePickerProps {
-  barbers: ShopBarber[];
-  selectedBarberId: string;
-  onSelectBarber: (barberId: string) => void;
   todayDate: string;
   selectedDate: string;
   onSelectDate: (dateStr: string) => void;
@@ -51,9 +46,6 @@ interface SchedulePickerProps {
 }
 
 export function SchedulePicker({
-  barbers,
-  selectedBarberId,
-  onSelectBarber,
   todayDate,
   selectedDate,
   onSelectDate,
@@ -71,61 +63,7 @@ export function SchedulePicker({
   const openSlotCount = timeSlots.filter((slot) => slot.available).length;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="mb-3 text-sm font-medium text-foreground">Barber</p>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => onSelectBarber(ANY_BARBER_ID)}
-            className={cn(
-              "rounded-md border px-3.5 py-3 text-left transition-colors",
-              selectedBarberId === ANY_BARBER_ID
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-card-foreground hover:border-foreground/40",
-            )}
-          >
-            <span className="block text-sm font-medium">Any Barber</span>
-            <span
-              className={cn(
-                "mt-0.5 block text-xs",
-                selectedBarberId === ANY_BARBER_ID
-                  ? "text-primary-foreground/75"
-                  : "text-muted-foreground",
-              )}
-            >
-              First open chair
-            </span>
-          </button>
-          {barbers.map((barber) => {
-            const active = selectedBarberId === barber.id;
-            return (
-              <button
-                key={barber.id}
-                type="button"
-                onClick={() => onSelectBarber(barber.id)}
-                className={cn(
-                  "rounded-md border px-3.5 py-3 text-left transition-colors",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-card-foreground hover:border-foreground/40",
-                )}
-              >
-                <span className="block text-sm font-medium">{barber.name}</span>
-                <span
-                  className={cn(
-                    "mt-0.5 block truncate text-xs",
-                    active ? "text-primary-foreground/75" : "text-muted-foreground",
-                  )}
-                >
-                  {barber.role}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
+    <div className="space-y-7">
       <div>
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-sm font-medium text-foreground">Date</p>

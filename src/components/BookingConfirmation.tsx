@@ -6,7 +6,7 @@ import {
   formatPrice,
   parseIsoDate,
 } from "@/lib/booking-schedule";
-import type { BookingConfirmationData } from "@/lib/booking.functions";
+import type { BookingConfirmationData } from "@/lib/shop-models";
 
 function formatFullDate(dateStr: string): string {
   return new Intl.DateTimeFormat("en-US", {

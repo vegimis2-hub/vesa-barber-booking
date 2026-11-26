@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Barber admin access: add one empty document at /admins/{yourFirebaseAuthUID}
+    // in Firebase Console so random accounts cannot access admin data.
+    function isBarberAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isTimeHm(val) {
+      return val is string && val.matches('^[0-9]{2}:[0-9]{2}$');
+    }
+
+    // Admin allowlist (manage in Firebase Console only)
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Public catalog: services, barbers, products, promotions
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isBarberAdmin();
+    }
+
+    match /barbers/{barberId} {
+      allow read: if true;
+      allow write: if isBarberAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isBarberAdmin();
+    }
+
+    match /promotions/{promoId} {
+      allow read: if true;
+      allow write: if isBarberAdmin();
+    }
+
+    // Public slot lock documents (NO customer personal info)
+    // Document ID format: {date}_{barberId}_{blockTime}
+    match /bookedSlots/{slotId} {
+      allow read: if true;
+      allow create: if !exists(/databases/$(database)/documents/bookedSlots/$(slotId))
+        && request.resource.data.keys().hasOnly(['date', 'barberId', 'startTime', 'endTime', 'appointmentId'])
+        && isIsoDate(request.resource.data.date)
+        && isNonEmptyString(request.resource.data.barberId, 80)
+        && isTimeHm(request.resource.data.startTime)
+        && isTimeHm(request.resource.data.endTime)
+        && isNonEmptyString(request.resource.data.appointmentId, 80);
+      allow update: if false;
+      allow delete: if isBarberAdmin();
+    }
+
+    // Private customer appointments: anyone can book, ONLY barber admin can read/manage
+    match /appointments/{appointmentId} {
+      allow create: if isNonEmptyString(request.resource.data.confirmationCode, 24)
+        && isNonEmptyString(request.resource.data.serviceId, 80)
+        && isNonEmptyString(request.resource.data.serviceName, 120)
+        && isNonEmptyString(request.resource.data.barberId, 80)
+        && isNonEmptyString(request.resource.data.barberName, 80)
+        && isIsoDate(request.resource.data.date)
+        && isTimeHm(request.resource.data.startTime)
+        && isTimeHm(request.resource.data.endTime)
+        && request.resource.data.durationMinutes is int
+        && request.resource.data.durationMinutes > 0
+        && request.resource.data.priceCents is int
+        && request.resource.data.priceCents >= 0
+        && isNonEmptyString(request.resource.data.customerName, 100)
+        && isNonEmptyString(request.resource.data.customerPhone, 35)
+        && request.resource.data.status == 'confirmed';
+      allow read, update, delete: if isBarberAdmin();
+    }
+
+    // Private product reservations: anyone can reserve, ONLY barber admin can read/manage
+    match /productReservations/{reservationId} {
+      allow create: if isNonEmptyString(request.resource.data.reservationCode, 24)
+        && isNonEmptyString(request.resource.data.productId, 80)
+        && isNonEmptyString(request.resource.data.productName, 120)
+        && request.resource.data.unitPriceCents is int
+        && request.resource.data.unitPriceCents >= 0
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1
+        && request.resource.data.quantity <= 20
+        && request.resource.data.totalPriceCents is int
+        && request.resource.data.totalPriceCents >= 0
+        && isNonEmptyString(request.resource.data.firstName, 60)
+        && isNonEmptyString(request.resource.data.lastName, 60)
+        && isNonEmptyString(request.resource.data.phone, 35)
+        && request.resource.data.status == 'reserved';
+      allow read, update, delete: if isBarberAdmin();
+    }
+  }
+}

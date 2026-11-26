@@ -194,3 +194,23 @@ export function buildTimeSlots(params: {
 
   return slots;
 }
+
+/**
+ * Returns every 30-minute block key occupied by an appointment so Firestore
+ * transactions can atomically lock each interval and prevent double-booking.
+ */
+export function getSlotLockBlocks(startTime: string, durationMinutes: number): string[] {
+  if (durationMinutes <= 0) return [];
+  const startMinutes = parseTimeToMinutes(startTime);
+  const endMinutes = startMinutes + durationMinutes;
+  const firstBlock = Math.floor(startMinutes / SLOT_STEP_MINUTES) * SLOT_STEP_MINUTES;
+  const blocks: string[] = [];
+  for (let cursor = firstBlock; cursor < endMinutes; cursor += SLOT_STEP_MINUTES) {
+    blocks.push(formatMinutesToTime(cursor));
+  }
+  return blocks;
+}
+
+export function buildSlotLockId(dateStr: string, barberId: string, blockTime: string): string {
+  return `${dateStr}_${barberId}_${blockTime}`;
+}

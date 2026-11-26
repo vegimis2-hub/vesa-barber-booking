@@ -31,4 +31,4 @@ use the editor.
 
 ## Architecture
 
-- Keep `public.appointments` inaccessible to `anon` and read availability only through the `public.get_booked_slots` RPC so customer contact details never leak to public visitors; write bookings through `createAppointment` in `src/lib/booking.functions.ts` so Zod validation and the database overlap trigger guard every reservation.
+- Storefront data, bookings, product reservations, and offer alerts run through `src/lib/vesa-store.ts` targeting Google Firebase Firestore + Auth (`firebase.json`, `firestore.rules`, `vite.firebase.config.ts`) for Spark free-tier static hosting, with a browser `localStorage` preview fallback when `VITE_FIREBASE_*` keys are unset; keep customer PII in private `appointments` and `productReservations` collections and lock time slots atomically via public `bookedSlots` docs.
