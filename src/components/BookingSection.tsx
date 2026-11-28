@@ -1,581 +1,122 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
-import { ArrowLeft, Check, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, CalendarOff, Check, ChevronRight, Clock3, LayoutTemplate, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-
 import { BookingConfirmation } from "@/components/BookingConfirmation";
 import { SchedulePicker } from "@/components/SchedulePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  ANY_BARBER_ID,
-  buildTimeSlots,
-  formatDisplayTime,
-  formatMinutesToTime,
-  formatPrice,
-  parseIsoDate,
-  parseTimeToMinutes,
-} from "@/lib/booking-schedule";
+import { ANY_BARBER_ID, buildTimeSlots, formatPrice, isBarberOnHoliday, parseIsoDate } from "@/lib/booking-schedule";
+import { localizedService, useLanguage, type BookingTemplate, type TranslationKey } from "@/lib/i18n";
 import type { BookingConfirmationData } from "@/lib/shop-models";
-import {
-  createAppointmentBooking,
-  fetchBookedSlotsForDate,
-  type StorefrontSnapshot,
-} from "@/lib/vesa-store";
+import { createAppointmentBooking, fetchBookedSlotsForDate, type StorefrontSnapshot } from "@/lib/vesa-store";
 import { cn } from "@/lib/utils";
 
 type BookingStep = 1 | 2 | 3 | 4;
-
-const STEP_LABELS: { step: BookingStep; title: string }[] = [
-  { step: 1, title: "Service" },
-  { step: 2, title: "Barber" },
-  { step: 3, title: "Date & Time" },
-  { step: 4, title: "Your Details" },
+const steps: { step: BookingStep; key: TranslationKey }[] = [
+  { step: 1, key: "service" }, { step: 2, key: "barberStep" }, { step: 3, key: "dateTime" }, { step: 4, key: "yourDetails" },
 ];
+const templateOptions: { id: BookingTemplate; key: TranslationKey }[] = [
+  { id: "classic", key: "classic" }, { id: "vertical", key: "vertical" }, { id: "slides", key: "slides" },
+];
+const weekDates = ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"];
 
-function formatSummaryDate(dateStr: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(parseIsoDate(dateStr));
-}
-
-interface BookingSectionProps {
-  catalog: StorefrontSnapshot;
-}
-
-export function BookingSection({ catalog }: BookingSectionProps) {
+export function BookingSection({ catalog }: { catalog: StorefrontSnapshot }) {
+  const { t, language, locale } = useLanguage();
   const queryClient = useQueryClient();
   const hydrated = useHydrated();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const nameInputRef = useRef<HTMLInputElement>(null);
-
+  const containerRef = useRef<HTMLDivElement>(null), nameInputRef = useRef<HTMLInputElement>(null);
+  const [template, setTemplate] = useState<BookingTemplate>("classic");
   const [activeStep, setActiveStep] = useState<BookingStep>(1);
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-  const [selectedBarberId, setSelectedBarberId] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState<string>(catalog.initialDate);
-  const [selectedTime, setSelectedTime] = useState<string | null>(null);
-
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [notes, setNotes] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<BookingConfirmationData | null>(null);
-
-  const { data: bookedSlots = [], isFetching: isLoadingSlots } = useQuery({
-    queryKey: ["booked-slots", selectedDate],
-    queryFn: () => fetchBookedSlotsForDate(selectedDate),
-    initialData: selectedDate === catalog.initialDate ? catalog.initialBookedSlots : undefined,
-    staleTime: 15_000,
-  });
-
-  const selectedService = useMemo(
-    () => catalog.services.find((s) => s.id === selectedServiceId) ?? null,
-    [catalog.services, selectedServiceId],
-  );
-
-  const selectedBarberLabel = useMemo(() => {
-    if (!selectedBarberId) return null;
-    if (selectedBarberId === ANY_BARBER_ID) return "Any available barber";
-    return catalog.barbers.find((b) => b.id === selectedBarberId)?.name ?? "Any available barber";
-  }, [catalog.barbers, selectedBarberId]);
-
-  const minStartMinutes = useMemo(() => {
-    if (!hydrated) return undefined;
-    const now = new Date();
-    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    if (selectedDate !== localToday) return undefined;
-    return now.getHours() * 60 + now.getMinutes() + 15;
-  }, [hydrated, selectedDate]);
-
-  const timeSlots = useMemo(() => {
-    const params = {
-      dateStr: selectedDate,
-      durationMinutes: selectedService?.duration_minutes ?? 30,
-      selectedBarberId: selectedBarberId ?? ANY_BARBER_ID,
-      barbers: catalog.barbers,
-      bookedSlots,
-      ...(minStartMinutes !== undefined ? { minStartMinutes } : {}),
-    };
-    return buildTimeSlots(params);
-  }, [selectedDate, selectedService, selectedBarberId, catalog.barbers, bookedSlots, minStartMinutes]);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null), [selectedBarberId, setSelectedBarberId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState(catalog.initialDate), [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [customerName, setCustomerName] = useState(""), [customerPhone, setCustomerPhone] = useState(""), [customerEmail, setCustomerEmail] = useState(""), [notes, setNotes] = useState("");
+  const [formError, setFormError] = useState<string | null>(null), [isSubmitting, setIsSubmitting] = useState(false), [confirmation, setConfirmation] = useState<BookingConfirmationData | null>(null);
 
   useEffect(() => {
-    if (selectedTime && !timeSlots.some((slot) => slot.startTime === selectedTime && slot.available)) {
-      setSelectedTime(null);
-    }
-  }, [selectedTime, timeSlots]);
+    const saved = window.localStorage.getItem("vesa-booking-template");
+    if (saved === "classic" || saved === "vertical" || saved === "slides") setTemplate(saved);
+  }, []);
+  function changeTemplate(next: BookingTemplate) { setTemplate(next); window.localStorage.setItem("vesa-booking-template", next); }
+
+  const { data: bookedSlots = [], isFetching: isLoadingSlots } = useQuery({ queryKey: ["booked-slots", selectedDate], queryFn: () => fetchBookedSlotsForDate(selectedDate), initialData: selectedDate === catalog.initialDate ? catalog.initialBookedSlots : undefined, staleTime: 15_000 });
+  const selectedService = useMemo(() => catalog.services.find((s) => s.id === selectedServiceId) ?? null, [catalog.services, selectedServiceId]);
+  const selectedBarberLabel = selectedBarberId === ANY_BARBER_ID ? t("anyBarber") : catalog.barbers.find((b) => b.id === selectedBarberId)?.name ?? null;
+  const minStartMinutes = useMemo(() => {
+    if (!hydrated) return undefined;
+    const now = new Date(), localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    return selectedDate === localToday ? now.getHours() * 60 + now.getMinutes() + 15 : undefined;
+  }, [hydrated, selectedDate]);
+  const timeSlots = useMemo(() => buildTimeSlots({ dateStr: selectedDate, durationMinutes: selectedService?.duration_minutes ?? 30, selectedBarberId: selectedBarberId ?? ANY_BARBER_ID, barbers: catalog.barbers, bookedSlots, ...(minStartMinutes !== undefined ? { minStartMinutes } : {}) }), [selectedDate, selectedService, selectedBarberId, catalog.barbers, bookedSlots, minStartMinutes]);
+
+  useEffect(() => { if (selectedTime && !timeSlots.some((slot) => slot.startTime === selectedTime && slot.available)) setSelectedTime(null); }, [selectedTime, timeSlots]);
 
   function goToStep(step: BookingStep) {
-    setActiveStep(step);
-    setFormError(null);
-    if (typeof window !== "undefined") {
-      containerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-    if (step === 4) {
-      setTimeout(() => nameInputRef.current?.focus(), 220);
-    }
+    setActiveStep(step); setFormError(null);
+    window.setTimeout(() => {
+      if (template === "vertical") document.getElementById(`booking-step-${step}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      else containerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (step === 4 && template !== "vertical") nameInputRef.current?.focus({ preventScroll: true });
+    }, 100);
   }
-
-  function handleSelectService(serviceId: string) {
-    setSelectedServiceId(serviceId);
-    goToStep(2);
-  }
-
-  function handleSelectBarber(barberId: string) {
-    setSelectedBarberId(barberId);
-    goToStep(3);
-  }
-
-  function handleSelectTime(startTime: string) {
-    setSelectedTime(startTime);
-    goToStep(4);
-  }
-
   function canNavigateTo(step: BookingStep): boolean {
     if (step === 1) return true;
     if (step === 2) return selectedService !== null;
     if (step === 3) return selectedService !== null && selectedBarberId !== null;
     return selectedService !== null && selectedBarberId !== null && selectedTime !== null;
   }
-
-  function isStepComplete(step: BookingStep): boolean {
-    if (step === 1) return selectedService !== null;
-    if (step === 2) return selectedBarberId !== null;
-    if (step === 3) return selectedTime !== null;
-    return false;
-  }
+  function isStepComplete(step: BookingStep): boolean { return step === 1 ? selectedService !== null : step === 2 ? selectedBarberId !== null : step === 3 ? selectedTime !== null : false; }
+  function selectService(id: string) { setSelectedServiceId(id); setSelectedTime(null); goToStep(2); }
+  function selectBarber(id: string) { setSelectedBarberId(id); setSelectedTime(null); goToStep(3); }
+  function selectTime(time: string) { setSelectedTime(time); goToStep(4); }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError(null);
-
-    if (!selectedService) {
-      setFormError("Please choose a service.");
-      setActiveStep(1);
-      return;
-    }
-    if (!selectedBarberId) {
-      setFormError("Please choose a barber.");
-      setActiveStep(2);
-      return;
-    }
-    if (!selectedTime) {
-      setFormError("Please pick an available time slot.");
-      setActiveStep(3);
-      return;
-    }
-
+    event.preventDefault(); setFormError(null);
+    if (!selectedService) { setActiveStep(1); return; }
+    if (!selectedBarberId) { setActiveStep(2); return; }
+    if (!selectedTime) { setActiveStep(3); return; }
     setIsSubmitting(true);
     try {
-      const result = await createAppointmentBooking(
-        {
-          serviceId: selectedService.id,
-          barberId: selectedBarberId,
-          date: selectedDate,
-          startTime: selectedTime,
-          customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
-          customerEmail: customerEmail.trim(),
-          notes: notes.trim(),
-        },
-        catalog.services,
-        catalog.barbers,
-      );
+      const result = await createAppointmentBooking({ serviceId: selectedService.id, barberId: selectedBarberId, date: selectedDate, startTime: selectedTime, customerName: customerName.trim(), customerPhone: customerPhone.trim(), customerEmail: customerEmail.trim(), notes: notes.trim() }, catalog.services, catalog.barbers);
+      if (!result.ok) { setFormError(result.error); await queryClient.invalidateQueries({ queryKey: ["booked-slots", selectedDate] }); return; }
+      setConfirmation(result.data); await queryClient.invalidateQueries({ queryKey: ["booked-slots", selectedDate] }); toast.success(t("appointmentConfirmed"));
+    } catch { setFormError("Unable to complete your booking right now. Please try again."); } finally { setIsSubmitting(false); }
+  }
+  function reset() { setConfirmation(null); setSelectedServiceId(null); setSelectedBarberId(null); setSelectedTime(null); setNotes(""); setFormError(null); setActiveStep(1); }
+  if (confirmation) return <BookingConfirmation booking={confirmation} onBookAnother={reset} />;
 
-      if (!result.ok) {
-        setFormError(result.error);
-        await queryClient.invalidateQueries({ queryKey: ["booked-slots", selectedDate] });
-        return;
-      }
-
-      setConfirmation(result.data);
-      await queryClient.invalidateQueries({ queryKey: ["booked-slots", selectedDate] });
-      toast.success("Appointment confirmed");
-    } catch {
-      setFormError("Unable to complete your booking right now. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
+  function stepHeading(step: BookingStep, title: string, description: string) {
+    return <div className="mb-6 flex items-start justify-between gap-4"><div><p className="mb-2 text-xs font-semibold tracking-[0.18em] text-brass uppercase">{t("step")} {step} {t("of")} 4</p><h2 id={`step-title-${step}`} className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2><p className="mt-2 text-sm text-muted-foreground">{description}</p></div>{step > 1 && <Button type="button" variant="ghost" size="sm" onClick={() => goToStep((step - 1) as BookingStep)} className="gap-1.5"><ArrowLeft className="size-3.5" />{t("back")}</Button>}</div>;
   }
 
-  function handleReset() {
-    setConfirmation(null);
-    setSelectedServiceId(null);
-    setSelectedBarberId(null);
-    setSelectedTime(null);
-    setNotes("");
-    setFormError(null);
-    setActiveStep(1);
+  function renderStep(step: BookingStep) {
+    const unlocked = canNavigateTo(step);
+    return (
+      <section key={step} id={`booking-step-${step}`} aria-labelledby={`step-title-${step}`} className={cn("scroll-mt-6 rounded-md", template === "vertical" && "flex min-h-[68vh] flex-col justify-center border-b py-12", template === "slides" && "step-panel-enter min-h-[52vh]", !unlocked && "pointer-events-none opacity-45")}>
+        {step === 1 && <>{stepHeading(1, t("chooseService"), t("chooseServiceText"))}<div className="grid gap-3">{catalog.services.map((service) => { const copy = localizedService(service, language); return <button key={service.id} type="button" onClick={() => selectService(service.id)} className={cn("group flex w-full items-center justify-between gap-4 rounded-md border px-5 py-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm", selectedServiceId === service.id ? "border-brass bg-accent/60" : "bg-card hover:border-foreground/35")}><div><span className="block text-lg font-semibold">{copy.name}</span><span className="mt-1 block text-sm text-muted-foreground">{copy.description}</span></div><div className="flex shrink-0 items-center gap-3"><div className="text-right"><span className="block font-semibold tabular-nums">{formatPrice(service.price_cents)}</span><span className="text-xs text-muted-foreground">{service.duration_minutes} {t("minutes")}</span></div><ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1" /></div></button>; })}</div></>}
+        {step === 2 && <>{stepHeading(2, t("chooseBarber"), t("chooseBarberText"))}<div className="grid gap-4 sm:grid-cols-2"><button type="button" onClick={() => selectBarber(ANY_BARBER_ID)} className={cn("group flex min-h-32 items-center justify-between gap-3 rounded-md border p-5 text-left transition-all", selectedBarberId === ANY_BARBER_ID ? "border-brass bg-accent/60" : "bg-card hover:border-foreground/35")}><div className="flex items-center gap-4"><span className="flex size-14 items-center justify-center rounded-full bg-brass text-brass-foreground"><Sparkles className="size-5" /></span><div><span className="block font-semibold">{t("anyBarber")}</span><span className="mt-1 block text-xs text-muted-foreground">{t("anyBarberText")}</span></div></div><ChevronRight className="size-4" /></button>{catalog.barbers.map((barber) => { const holiday = isBarberOnHoliday(barber, selectedDate); return <button key={barber.id} type="button" disabled={holiday} onClick={() => selectBarber(barber.id)} className={cn("group relative flex min-h-40 items-end overflow-hidden rounded-md border text-left transition-all disabled:cursor-not-allowed", selectedBarberId === barber.id ? "border-brass ring-1 ring-brass" : "bg-card hover:border-foreground/35", holiday && "opacity-65")}>{barber.photoUrl && <img src={barber.photoUrl} alt={barber.name} className="absolute inset-0 size-full object-cover object-top" />}<span className="absolute inset-0 bg-gradient-to-t from-hero-scrim via-hero-scrim/35 to-transparent" /><span className="relative z-10 w-full p-4 text-hero-ink"><span className="flex items-center justify-between gap-2"><strong className="text-lg">{barber.name}</strong>{holiday ? <CalendarOff className="size-4" /> : <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" />}</span><span className="mt-1 flex items-center gap-1.5 text-xs text-hero-muted"><Clock3 className="size-3" />{holiday ? t("onHoliday") : `${barber.workStart}–${barber.workEnd}`}</span><span className="mt-1 block text-[11px] text-hero-muted">{barber.workDays.map((day) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(parseIsoDate(weekDates[day]!))).join(" · ")}</span></span></button>; })}</div></>}
+        {step === 3 && <>{stepHeading(3, t("pickDateTime"), t("pickDateTimeText"))}<SchedulePicker todayDate={catalog.todayDate} selectedDate={selectedDate} onSelectDate={(date) => { setSelectedDate(date); setSelectedTime(null); }} timeSlots={timeSlots} selectedTime={selectedTime} onSelectTime={selectTime} isLoadingSlots={isLoadingSlots} /></>}
+        {step === 4 && <>{stepHeading(4, t("confirmDetails"), t("confirmDetailsText"))}<div className="grid gap-5 rounded-md border bg-card p-6 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="customer-name">{t("fullName")}</Label><Input ref={nameInputRef} id="customer-name" autoComplete="name" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="customer-phone">{t("phone")}</Label><Input id="customer-phone" type="tel" autoComplete="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="+389 70 123 456" /></div><div className="space-y-2 sm:col-span-2"><Label htmlFor="customer-email">{t("emailOptional")}</Label><Input id="customer-email" type="email" autoComplete="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} /></div><div className="space-y-2 sm:col-span-2"><Label htmlFor="booking-notes">{t("notesOptional")}</Label><Textarea id="booking-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("notesPlaceholder")} /></div></div></>}
+      </section>
+    );
   }
 
-  if (confirmation) {
-    return <BookingConfirmation booking={confirmation} onBookAnother={handleReset} />;
+  function arrows(position: "header" | "footer") {
+    const nextStep = Math.min(4, activeStep + 1) as BookingStep, previousStep = Math.max(1, activeStep - 1) as BookingStep;
+    return <div className={cn("flex items-center justify-between gap-3 rounded-full border bg-card px-3 py-2 shadow-sm", position === "header" ? "mb-5" : "mt-5")}><Button type="button" variant="ghost" size="sm" disabled={activeStep === 1} onClick={() => goToStep(previousStep)} className="gap-2"><ArrowLeft className="size-4" />{t("previous")}</Button><span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{activeStep} / 4 · {t(steps[activeStep - 1]!.key)}</span><Button type="button" variant="ghost" size="sm" disabled={activeStep === 4 || !isStepComplete(activeStep)} onClick={() => goToStep(nextStep)} className="gap-2">{t("next")}<ArrowRight className="size-4" /></Button></div>;
   }
-
-  const endTimeLabel =
-    selectedTime && selectedService
-      ? formatDisplayTime(formatMinutesToTime(parseTimeToMinutes(selectedTime) + selectedService.duration_minutes))
-      : null;
 
   return (
-    <div ref={containerRef} className="scroll-mt-8">
-      <ol
-        aria-label="Booking progress"
-        className="mb-10 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
-      >
-        {STEP_LABELS.map(({ step, title }) => {
-          const current = activeStep === step;
-          const complete = isStepComplete(step);
-          const unlocked = canNavigateTo(step);
-          return (
-            <li key={step}>
-              <button
-                type="button"
-                disabled={!unlocked}
-                onClick={() => unlocked && goToStep(step)}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-md border px-3.5 py-3 text-left transition-all",
-                  current && "border-brass bg-card shadow-xs ring-1 ring-brass/30",
-                  !current && complete && "border-border bg-secondary/50 hover:border-foreground/30",
-                  !current && !complete && unlocked && "border-border bg-card hover:border-foreground/30",
-                  !unlocked && "cursor-not-allowed border-border/60 bg-muted/30 opacity-60",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
-                    current && "bg-brass text-brass-foreground",
-                    !current && complete && "bg-primary text-primary-foreground",
-                    !current && !complete && "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {complete && !current ? <Check className="size-3.5" /> : step}
-                </span>
-                <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                  {title}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
+    <div ref={containerRef} className="scroll-mt-6">
+      <div className="mb-8 flex flex-col gap-3 rounded-md border bg-card p-3 sm:flex-row sm:items-center sm:justify-between"><span className="flex items-center gap-2 px-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase"><LayoutTemplate className="size-4 text-brass" />{t("chooseTemplate")}</span><div className="grid grid-cols-3 gap-1 rounded-full bg-secondary p-1">{templateOptions.map((option) => <button key={option.id} type="button" onClick={() => changeTemplate(option.id)} aria-pressed={template === option.id} className={cn("rounded-full px-3 py-2 text-xs font-medium transition-colors", template === option.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{t(option.key)}</button>)}</div></div>
+      {template === "classic" && <ol aria-label={t("bookingSummary")} className="mb-10 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">{steps.map(({ step, key }) => { const current = activeStep === step, complete = isStepComplete(step), unlocked = canNavigateTo(step); return <li key={step}><button type="button" disabled={!unlocked} onClick={() => goToStep(step)} className={cn("flex w-full items-center gap-2.5 rounded-md border px-3.5 py-3 text-left transition-all", current && "border-brass bg-card ring-1 ring-brass/30", !current && "bg-card hover:border-foreground/30", !unlocked && "cursor-not-allowed opacity-50")}><span className={cn("flex size-6 items-center justify-center rounded-full text-xs font-semibold", current ? "bg-brass text-brass-foreground" : complete ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{complete && !current ? <Check className="size-3.5" /> : step}</span><span className="truncate text-sm font-medium">{t(key)}</span></button></li>; })}</ol>}
+      {template === "vertical" && arrows("header")}
       <form onSubmit={handleSubmit} noValidate className="grid gap-10 lg:grid-cols-[1fr_340px] lg:items-start">
-        <div className="min-w-0">
-          {activeStep === 1 && (
-            <section key="step-1" aria-labelledby="step-services" className="step-panel-enter">
-              <div className="mb-6">
-                <h2 id="step-services" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                  Choose your service
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Tap a service to continue automatically to barber selection.
-                </p>
-              </div>
-              <div className="grid gap-3">
-                {catalog.services.map((service) => {
-                  const active = selectedService?.id === service.id;
-                  return (
-                    <button
-                      key={service.id}
-                      type="button"
-                      onClick={() => handleSelectService(service.id)}
-                      className={cn(
-                        "group flex w-full items-center justify-between gap-4 rounded-md border px-5 py-4 text-left transition-all",
-                        active
-                          ? "border-brass bg-accent/60 shadow-xs"
-                          : "border-border bg-card hover:border-foreground/35 hover:shadow-xs",
-                      )}
-                    >
-                      <div className="min-w-0">
-                        <span className="block text-base font-semibold text-foreground">
-                          {service.name}
-                        </span>
-                        <span className="mt-1 block text-sm text-muted-foreground">
-                          {service.description}
-                        </span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        <div className="text-right">
-                          <span className="block text-base font-semibold tabular-nums text-foreground">
-                            {formatPrice(service.price_cents)}
-                          </span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {service.duration_minutes} min
-                          </span>
-                        </div>
-                        <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {activeStep === 2 && (
-            <section key="step-2" aria-labelledby="step-barber" className="step-panel-enter">
-              <div className="mb-6 flex items-start justify-between gap-4">
-                <div>
-                  <h2 id="step-barber" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                    Select your barber
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Pick a chair or let us match you with the first available barber.
-                  </p>
-                </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => goToStep(1)} className="gap-1.5">
-                  <ArrowLeft className="size-3.5" />
-                  Back
-                </Button>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => handleSelectBarber(ANY_BARBER_ID)}
-                  className={cn(
-                    "group flex items-center justify-between gap-3 rounded-md border p-5 text-left transition-all",
-                    selectedBarberId === ANY_BARBER_ID
-                      ? "border-brass bg-accent/60 shadow-xs"
-                      : "border-border bg-card hover:border-foreground/35 hover:shadow-xs",
-                  )}
-                >
-                  <div className="flex items-center gap-3.5">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brass text-brass-foreground">
-                      <Sparkles className="size-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <span className="block text-base font-semibold text-foreground">
-                        Any Available Barber
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        Fastest open chair · Most time slots
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                </button>
-
-                {catalog.barbers.map((barber) => {
-                  const active = selectedBarberId === barber.id;
-                  const initial = barber.name.slice(0, 1).toUpperCase();
-                  return (
-                    <button
-                      key={barber.id}
-                      type="button"
-                      onClick={() => handleSelectBarber(barber.id)}
-                      className={cn(
-                        "group flex items-center justify-between gap-3 rounded-md border p-5 text-left transition-all",
-                        active
-                          ? "border-brass bg-accent/60 shadow-xs"
-                          : "border-border bg-card hover:border-foreground/35 hover:shadow-xs",
-                      )}
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary font-display text-lg font-semibold text-primary-foreground">
-                          {initial}
-                        </span>
-                        <div>
-                          <span className="block text-base font-semibold text-foreground">
-                            {barber.name}
-                          </span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {barber.role}
-                          </span>
-                        </div>
-                      </div>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {activeStep === 3 && (
-            <section key="step-3" aria-labelledby="step-schedule" className="step-panel-enter">
-              <div className="mb-6 flex items-start justify-between gap-4">
-                <div>
-                  <h2 id="step-schedule" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                    Pick a date &amp; time
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Tap any open time to jump straight to your contact details.
-                  </p>
-                </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => goToStep(2)} className="gap-1.5">
-                  <ArrowLeft className="size-3.5" />
-                  Back
-                </Button>
-              </div>
-
-              <SchedulePicker
-                todayDate={catalog.todayDate}
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-                timeSlots={timeSlots}
-                selectedTime={selectedTime}
-                onSelectTime={handleSelectTime}
-                isLoadingSlots={isLoadingSlots}
-              />
-            </section>
-          )}
-
-          {activeStep === 4 && (
-            <section key="step-4" aria-labelledby="step-details" className="step-panel-enter">
-              <div className="mb-6 flex items-start justify-between gap-4">
-                <div>
-                  <h2 id="step-details" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                    Confirm your details
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Almost done — enter your contact details to lock in your chair.
-                  </p>
-                </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => goToStep(3)} className="gap-1.5">
-                  <ArrowLeft className="size-3.5" />
-                  Back
-                </Button>
-              </div>
-
-              <div className="grid gap-5 rounded-md border border-border bg-card p-6 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="customer-name">Full name</Label>
-                  <Input
-                    ref={nameInputRef}
-                    id="customer-name"
-                    autoComplete="name"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Alex Rivera"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="customer-phone">Phone number</Label>
-                  <Input
-                    id="customer-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="(555) 390-1420"
-                  />
-                </div>
-                <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="customer-email">Email (optional)</Label>
-                  <Input
-                    id="customer-email"
-                    type="email"
-                    autoComplete="email"
-                    value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    placeholder="alex@example.com"
-                  />
-                </div>
-                <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="booking-notes">Notes for your barber (optional)</Label>
-                  <Textarea
-                    id="booking-notes"
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Fade height, scissor length, or beard preference"
-                  />
-                </div>
-              </div>
-            </section>
-          )}
-        </div>
-
-        <aside className="rounded-md border border-border bg-card p-6 lg:sticky lg:top-8">
-          <h3 className="text-2xl font-semibold tracking-tight text-card-foreground">
-            Booking summary
-          </h3>
-          <dl className="mt-5 divide-y divide-border border-y border-border text-sm">
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">Service</dt>
-              <dd className="flex items-center gap-2 text-right font-medium text-card-foreground">
-                <span>{selectedService?.name ?? "Choose a service"}</span>
-                {selectedService && activeStep !== 1 && (
-                  <button type="button" onClick={() => goToStep(1)} className="text-xs text-brass hover:underline">
-                    Edit
-                  </button>
-                )}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">Barber</dt>
-              <dd className="flex items-center gap-2 text-right font-medium text-card-foreground">
-                <span>{selectedBarberLabel ?? "Not chosen yet"}</span>
-                {selectedBarberId && activeStep !== 2 && (
-                  <button type="button" onClick={() => goToStep(2)} className="text-xs text-brass hover:underline">
-                    Edit
-                  </button>
-                )}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">Date</dt>
-              <dd className="text-right font-medium text-card-foreground">
-                {formatSummaryDate(selectedDate)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">Time</dt>
-              <dd className="flex items-center gap-2 text-right font-medium tabular-nums text-card-foreground">
-                <span>
-                  {selectedTime && endTimeLabel
-                    ? `${formatDisplayTime(selectedTime)} – ${endTimeLabel}`
-                    : "Not chosen yet"}
-                </span>
-                {selectedTime && activeStep !== 3 && (
-                  <button type="button" onClick={() => goToStep(3)} className="text-xs text-brass hover:underline">
-                    Edit
-                  </button>
-                )}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3 py-3">
-              <dt className="text-muted-foreground">Total</dt>
-              <dd className="text-right text-base font-semibold tabular-nums text-card-foreground">
-                {selectedService ? formatPrice(selectedService.price_cents) : "—"}
-              </dd>
-            </div>
-          </dl>
-
-          {formError && (
-            <p role="alert" className="mt-4 text-sm font-medium text-destructive">
-              {formError}
-            </p>
-          )}
-
-          <Button
-            type="submit"
-            disabled={isSubmitting || activeStep < 4}
-            className="mt-6 w-full bg-brass text-brass-foreground hover:bg-brass/90"
-            size="lg"
-          >
-            {isSubmitting
-              ? "Confirming..."
-              : activeStep < 4
-                ? `Complete step ${activeStep} of 4`
-                : "Confirm appointment"}
-          </Button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Pay in shop after your visit. Free cancellation anytime.
-          </p>
-        </aside>
+        <div className="min-w-0">{template === "vertical" ? steps.map(({ step }) => renderStep(step)) : renderStep(activeStep)}{template !== "classic" && arrows("footer")}</div>
+        <aside className="rounded-md border bg-card p-6 lg:sticky lg:top-8"><h3 className="text-2xl font-semibold">{t("bookingSummary")}</h3><dl className="mt-5 divide-y divide-border border-y text-sm"><div className="flex justify-between gap-3 py-3"><dt className="text-muted-foreground">{t("service")}</dt><dd className="text-right font-medium">{selectedService ? localizedService(selectedService, language).name : t("notChosen")}</dd></div><div className="flex justify-between gap-3 py-3"><dt className="text-muted-foreground">{t("barber")}</dt><dd className="text-right font-medium">{selectedBarberLabel ?? t("notChosen")}</dd></div><div className="flex justify-between gap-3 py-3"><dt className="text-muted-foreground">{t("date")}</dt><dd className="text-right font-medium">{new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" }).format(parseIsoDate(selectedDate))}</dd></div><div className="flex justify-between gap-3 py-3"><dt className="text-muted-foreground">{t("time")}</dt><dd className="font-medium tabular-nums">{selectedTime ?? t("notChosen")}</dd></div><div className="flex justify-between gap-3 py-3"><dt className="text-muted-foreground">{t("total")}</dt><dd className="font-semibold tabular-nums">{selectedService ? formatPrice(selectedService.price_cents) : "—"}</dd></div></dl>{formError && <p role="alert" className="mt-4 text-sm font-medium text-destructive">{formError}</p>}<Button type="submit" disabled={isSubmitting || activeStep < 4} className="mt-6 w-full gap-2 bg-brass text-brass-foreground hover:bg-brass/90" size="lg">{isSubmitting ? t("confirming") : activeStep < 4 ? `${t("completeStep")} ${activeStep}` : t("confirmAppointment")}{!isSubmitting && activeStep === 4 && <ArrowDown className="size-4" />}</Button><p className="mt-3 text-center text-xs text-muted-foreground">{t("payInShop")}</p></aside>
       </form>
     </div>
   );
