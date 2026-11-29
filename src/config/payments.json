@@ -1,0 +1,44 @@
+{
+  "methods": [
+    {
+      "id": "cash",
+      "enabled": true,
+      "icon": "cash",
+      "label": {
+        "sq": "Para në dorë",
+        "mk": "Готовина",
+        "en": "Cash"
+      }
+    },
+    {
+      "id": "cards",
+      "enabled": true,
+      "icon": "card",
+      "label": {
+        "sq": "Visa / Mastercard",
+        "mk": "Visa / Mastercard",
+        "en": "Visa / Mastercard"
+      }
+    },
+    {
+      "id": "contactless",
+      "enabled": true,
+      "icon": "contactless",
+      "label": {
+        "sq": "Apple Pay / Google Pay",
+        "mk": "Apple Pay / Google Pay",
+        "en": "Apple Pay / Google Pay"
+      }
+    },
+    {
+      "id": "transfer",
+      "enabled": false,
+      "icon": "bank",
+      "label": {
+        "sq": "Transfertë bankare",
+        "mk": "Банкарски трансфер",
+        "en": "Bank transfer"
+      }
+    }
+  ]
+}

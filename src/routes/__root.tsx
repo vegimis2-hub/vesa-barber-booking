@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { LanguageProvider } from "@/lib/i18n";
+import { SHOP_CONFIG } from "@/lib/shop-config";
 
 function NotFoundComponent() {
   return (
@@ -82,11 +84,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Vesa Barber Shop" },
-      { name: "description", content: "Book your haircut, skin fade, or beard trim at Vesa Barber Shop." },
-      { name: "author", content: "Vesa Barber Shop" },
-      { property: "og:title", content: "Vesa Barber Shop" },
-      { property: "og:description", content: "Book your haircut, skin fade, or beard trim at Vesa Barber Shop." },
+      { title: SHOP_CONFIG.name },
+      { name: "description", content: `Book haircuts and grooming at ${SHOP_CONFIG.name} in ${SHOP_CONFIG.city}.` },
+      { name: "author", content: SHOP_CONFIG.name },
+      { property: "og:title", content: SHOP_CONFIG.name },
+      { property: "og:description", content: `Book haircuts and grooming at ${SHOP_CONFIG.name} in ${SHOP_CONFIG.city}.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -119,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang={SHOP_CONFIG.defaultLanguage}>
       <head>
         <HeadContent />
       </head>
@@ -137,8 +139,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="bottom-right" />
+      <LanguageProvider>
+        <Outlet />
+        <Toaster position="bottom-left" />
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }

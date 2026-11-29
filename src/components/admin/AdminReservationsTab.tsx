@@ -61,7 +61,9 @@ export function AdminReservationsTab({
   }
 
   async function handleStatus(id: string, status: ReservationStatus) {
-    await setReservationStatus(id, status);
+    const reservation = reservations.find((r) => r.id === id);
+    if (!reservation) return;
+    await setReservationStatus(reservation, status);
     await onChanged();
     toast.success(`Marked as ${status.replace("_", " ")}`);
   }

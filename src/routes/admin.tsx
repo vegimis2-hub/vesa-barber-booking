@@ -14,6 +14,7 @@ import { AdminAppointmentsTab } from "@/components/admin/AdminAppointmentsTab";
 import { AdminProductsTab } from "@/components/admin/AdminProductsTab";
 import { AdminPromotionsTab } from "@/components/admin/AdminPromotionsTab";
 import { AdminReservationsTab } from "@/components/admin/AdminReservationsTab";
+import { SHOP_CONFIG } from "@/lib/shop-config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,15 +25,15 @@ import { fetchAdminDashboardData, seedStarterCatalogToFirestore } from "@/lib/ve
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Barber Manager — Vesa Barber Shop" },
+      { title: `Barber Manager — ${SHOP_CONFIG.name}` },
       {
         name: "description",
-        content: "Manage Vesa Barber Shop products, reservations, sales alerts, and appointments.",
+        content: `Manage ${SHOP_CONFIG.name} products, reservations, sales alerts, and appointments.`,
       },
-      { property: "og:title", content: "Barber Manager — Vesa Barber Shop" },
+      { property: "og:title", content: `Barber Manager — ${SHOP_CONFIG.name}` },
       {
         property: "og:description",
-        content: "Manage Vesa Barber Shop products, reservations, sales alerts, and appointments.",
+        content: `Manage ${SHOP_CONFIG.name} products, reservations, sales alerts, and appointments.`,
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -124,7 +125,7 @@ function BarberAdminPage() {
               Back to shop
             </Link>
             <span className="font-display text-2xl font-semibold text-foreground">
-              Vesa Barber Manager
+              {SHOP_CONFIG.name} · Manager
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -199,7 +200,7 @@ function BarberAdminPage() {
           <div className="space-y-6">
             {data.firestoreNeedsSeed && (
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-brass/50 bg-accent/40 p-4 text-sm">
-                <p>Your Firestore database is empty. Load Vesa&apos;s starter services, barbers, products, and sample offer?</p>
+                <p>Your Firestore database is empty. Load {SHOP_CONFIG.name}&apos;s starter services, barbers, products, and sample offer?</p>
                 <Button type="button" size="sm" disabled={seeding} onClick={handleSeedStarter}>
                   {seeding ? "Loading..." : "Load starter catalog"}
                 </Button>

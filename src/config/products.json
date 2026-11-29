@@ -1,0 +1,35 @@
+[
+  {
+    "id": "prod-matte-clay",
+    "name": "Vesa Matte Sculpting Clay",
+    "description": "Strong reworkable hold with a dry, natural finish.",
+    "priceCents": 120000,
+    "stockQuantity": 12,
+    "inStock": true,
+    "sortOrder": 1,
+    "createdAt": "2026-11-01T09:00:00.000Z",
+    "photoKey": "products.prod-matte-clay"
+  },
+  {
+    "id": "prod-beard-oil",
+    "name": "Cedar & Bergamot Beard Oil",
+    "description": "Jojoba and argan blend for a softer, healthy beard.",
+    "priceCents": 95000,
+    "stockQuantity": 8,
+    "inStock": true,
+    "sortOrder": 2,
+    "createdAt": "2026-11-01T09:05:00.000Z",
+    "photoKey": "products.prod-beard-oil"
+  },
+  {
+    "id": "prod-sea-salt",
+    "name": "Sea Salt Texture Spray",
+    "description": "Lightweight volume and natural movement.",
+    "priceCents": 80000,
+    "stockQuantity": 5,
+    "inStock": true,
+    "sortOrder": 3,
+    "createdAt": "2026-11-01T09:10:00.000Z",
+    "photoKey": "products.prod-sea-salt"
+  }
+]

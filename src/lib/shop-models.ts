@@ -1,4 +1,9 @@
 import { z } from "zod";
+import servicesJson from "@/config/services.json";
+import barbersJson from "@/config/barbers.json";
+import productsJson from "@/config/products.json";
+import promotionsJson from "@/config/promotions.json";
+import { getShopAsset } from "@/lib/shop-config";
 
 import { ANY_BARBER_ID, type ShopBarber, type ShopService } from "@/lib/booking-schedule";
 
@@ -166,26 +171,10 @@ export function generateReferenceCode(prefix: "VESA" | "SHOP"): string {
   return `${prefix}-${suffix}`;
 }
 
-export const DEFAULT_SERVICES: ShopService[] = [
-  { id: "svc-haircut", name: "Hair Cut", description: "A clean, tailored cut finished to your preference.", duration_minutes: 30, price_cents: 35_000, active: true, sortOrder: 1 },
-  { id: "svc-shave", name: "Shave", description: "Traditional close shave with hot towel and skin care.", duration_minutes: 20, price_cents: 20_000, active: true, sortOrder: 2 },
-  { id: "svc-head-wash", name: "Head Wash", description: "Refreshing shampoo, scalp massage, and clean finish.", duration_minutes: 15, price_cents: 15_000, active: true, sortOrder: 3 },
-  { id: "svc-color", name: "Color", description: "Professional hair color with consultation and finish.", duration_minutes: 60, price_cents: 70_000, active: true, sortOrder: 4 },
-  { id: "svc-kids-haircut", name: "Kids Hair Cut", description: "A patient, comfortable haircut for children.", duration_minutes: 25, price_cents: 25_000, active: true, sortOrder: 5 },
-];
-
-export const DEFAULT_BARBERS: ShopBarber[] = [
-  { id: "barber-vesa", name: "Vesa", role: "Master Barber & Founder", photoUrl: "/images/barber-vesa.jpg", workDays: [0, 2, 3, 4, 5, 6], workStart: "09:00", workEnd: "19:00", holidays: [], active: true, sortOrder: 1 },
-  { id: "barber-arben", name: "Arben", role: "Senior Barber", photoUrl: "/images/barber-arben.jpg", workDays: [2, 3, 4, 5, 6], workStart: "09:00", workEnd: "19:00", holidays: [], active: true, sortOrder: 2 },
-  { id: "barber-leo", name: "Leo", role: "Classic Cuts & Shaves", photoUrl: "/images/barber-leo.jpg", workDays: [0, 2, 3, 4, 5, 6], workStart: "11:00", workEnd: "19:00", holidays: [], active: true, sortOrder: 3 },
-];
-
-export const DEFAULT_PRODUCTS: ShopProduct[] = [
-  { id: "prod-matte-clay", name: "Vesa Matte Sculpting Clay", description: "Strong reworkable hold with a dry, natural finish.", priceCents: 1_200_00, stockQuantity: 12, inStock: true, imageUrl: "/images/product-styling-clay.jpg", sortOrder: 1, createdAt: "2026-11-01T09:00:00.000Z" },
-  { id: "prod-beard-oil", name: "Cedar & Bergamot Beard Oil", description: "Jojoba and argan blend for a softer, healthy beard.", priceCents: 950_00, stockQuantity: 8, inStock: true, imageUrl: "/images/product-beard-oil.jpg", sortOrder: 2, createdAt: "2026-11-01T09:05:00.000Z" },
-  { id: "prod-sea-salt", name: "Sea Salt Texture Spray", description: "Lightweight volume and natural movement.", priceCents: 800_00, stockQuantity: 5, inStock: true, imageUrl: "/images/product-texture-spray.jpg", sortOrder: 3, createdAt: "2026-11-01T09:10:00.000Z" },
-];
-
-export const DEFAULT_PROMOTIONS: ShopPromotion[] = [
-  { id: "promo-welcome", title: "Midweek welcome offer", message: "Book Tuesday–Thursday and receive 15% off your visit.", discountLabel: "15% OFF", promoCode: "VESA15", validUntil: "", active: true, createdAt: "2026-11-01T09:00:00.000Z" },
-];
+export const DEFAULT_SERVICES: ShopService[] = servicesJson.map((row) => {
+  const service = serviceInputSchema.parse({ ...row, durationMinutes: row.duration_minutes, priceCents: row.price_cents });
+  return { id: row.id, name: service.name, description: service.description, duration_minutes: service.durationMinutes, price_cents: service.priceCents, active: service.active, sortOrder: row.sortOrder };
+});
+export const DEFAULT_BARBERS: ShopBarber[] = barbersJson.map((row) => ({ id: row.id, ...barberInputSchema.parse({ ...row, photoUrl: getShopAsset(row.photoKey) }), sortOrder: row.sortOrder }));
+export const DEFAULT_PRODUCTS: ShopProduct[] = productsJson.map((row) => ({ id: row.id, ...productInputSchema.parse({ ...row, imageUrl: getShopAsset(row.photoKey) }), inStock: row.stockQuantity > 0 && row.inStock, sortOrder: row.sortOrder, createdAt: row.createdAt }));
+export const DEFAULT_PROMOTIONS: ShopPromotion[] = promotionsJson.map((row) => ({ id: row.id, ...promotionInputSchema.parse(row), createdAt: row.createdAt }));

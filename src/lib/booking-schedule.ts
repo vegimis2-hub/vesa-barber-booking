@@ -1,3 +1,5 @@
+import { SHOP_CONFIG } from "@/lib/shop-config";
+
 export interface ShopService {
   id: string;
   name: string;
@@ -34,10 +36,10 @@ export interface TimeSlotOption {
   available: boolean;
 }
 
-export const SHOP_OPEN_MINUTES = 9 * 60;
-export const SHOP_CLOSE_MINUTES = 19 * 60;
+export const SHOP_OPEN_MINUTES = parseTimeToMinutes(SHOP_CONFIG.schedule.opens);
+export const SHOP_CLOSE_MINUTES = 1parseTimeToMinutes(SHOP_CONFIG.schedule.opens);
 export const SLOT_STEP_MINUTES = 30;
-export const CLOSED_WEEKDAY = 1;
+export const CLOSED_WEEKDAYS = SHOP_CONFIG.schedule.closedWeekdays;
 export const MAX_BOOKING_DAYS_AHEAD = 60;
 export const ANY_BARBER_ID = "any";
 
@@ -57,7 +59,7 @@ export function formatDisplayTime(timeStr: string): string {
 export function formatPrice(priceCents: number): string {
   const amount = priceCents / 100;
   const formatted = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
-  return `${formatted} ден`;
+  return `${formatted} ${SHOP_CONFIG.currencySymbol}`;
 }
 
 export function parseIsoDate(dateStr: string): Date {
@@ -70,12 +72,12 @@ export function toIsoDateUtc(date: Date): string {
 }
 
 export function isShopOpenDate(dateStr: string): boolean {
-  return parseIsoDate(dateStr).getUTCDay() !== CLOSED_WEEKDAY;
+  return !CLOSED_WEEKDAYS.includes(parseIsoDate(dateStr).getUTCDay());
 }
 
 export function getNextOpenDate(fromDateStr: string): string {
   const date = parseIsoDate(fromDateStr);
-  while (date.getUTCDay() === CLOSED_WEEKDAY) date.setUTCDate(date.getUTCDate() + 1);
+  while (CLOSED_WEEKDAYS.includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate() + 1);
   return toIsoDateUtc(date);
 }
 

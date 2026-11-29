@@ -5,7 +5,8 @@ import {
   type ShopProduct, type ShopPromotion,
 } from "@/lib/shop-models";
 
-const STORAGE_KEY = "vesa-barber-preview-v2";
+import { SHOP_STORAGE_PREFIX } from "@/lib/shop-config";
+const STORAGE_KEY = `${SHOP_STORAGE_PREFIX}-preview-v2`;
 
 export interface LocalDbState {
   services: ShopService[];

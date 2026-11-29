@@ -32,3 +32,7 @@ use the editor.
 ## Architecture
 
 - Storefront data, bookings, product reservations, and offer alerts run through `src/lib/vesa-store.ts` targeting Google Firebase Firestore + Auth (`firebase.json`, `firestore.rules`, `vite.firebase.config.ts`) for Spark free-tier static hosting, with a browser `localStorage` preview fallback when `VITE_FIREBASE_*` keys are unset; keep customer PII in private `appointments` and `productReservations` collections and lock time slots atomically via public `bookedSlots` docs.
+
+- Reusable shop identity, payments, schedule, layout flags, translations, starter catalogs, and semantic photo aliases come from validated `src/config/*.json`; live Firestore catalog rows override starter data so cloning does not require component edits.
+- Use one Firebase project per shop clone and namespace preview preferences by the configured shop ID to avoid mixing customer records and local settings.
+- Mount the language provider in the root shared layout so all storefront and manager children share the same language context.

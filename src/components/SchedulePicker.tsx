@@ -3,7 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CLOSED_WEEKDAY, getUpcomingDates, isShopOpenDate, MAX_BOOKING_DAYS_AHEAD, parseIsoDate, type TimeSlotOption } from "@/lib/booking-schedule";
+import { CLOSED_WEEKDAYS, getUpcomingDates, isShopOpenDate, MAX_BOOKING_DAYS_AHEAD, parseIsoDate, type TimeSlotOption } from "@/lib/booking-schedule";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ export function SchedulePicker({ todayDate, selectedDate, onSelectDate, timeSlot
   return (
     <div className="space-y-7">
       <div>
-        <div className="mb-3 flex items-center justify-between gap-2"><p className="text-sm font-medium">{t("date")}</p><Popover open={calendarOpen} onOpenChange={setCalendarOpen}><PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-xs"><CalendarDays className="size-3.5" />{t("moreDates")}</Button></PopoverTrigger><PopoverContent className="w-auto p-0" align="end"><Calendar mode="single" selected={isoToLocalDate(selectedDate)} onSelect={(date) => { if (!date) return; onSelectDate(localDateToIso(date)); setCalendarOpen(false); }} disabled={(date) => date < minLocalDate || date > maxLocalDate || date.getDay() === CLOSED_WEEKDAY} /></PopoverContent></Popover></div>
+        <div className="mb-3 flex items-center justify-between gap-2"><p className="text-sm font-medium">{t("date")}</p><Popover open={calendarOpen} onOpenChange={setCalendarOpen}><PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-xs"><CalendarDays className="size-3.5" />{t("moreDates")}</Button></PopoverTrigger><PopoverContent className="w-auto p-0" align="end"><Calendar mode="single" selected={isoToLocalDate(selectedDate)} onSelect={(date) => { if (!date) return; onSelectDate(localDateToIso(date)); setCalendarOpen(false); }} disabled={(date) => date < minLocalDate || date > maxLocalDate || CLOSED_WEEKDAYS.includes(date.getDay())} /></PopoverContent></Popover></div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
           {quickDates.map((dateStr) => {
             const open = isShopOpenDate(dateStr), active = selectedDate === dateStr, date = parseIsoDate(dateStr);

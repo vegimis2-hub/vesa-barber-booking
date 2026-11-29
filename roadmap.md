@@ -1,5 +1,9 @@
 # Vesa build roadmap
 
+- [ ] Add reusable JSON shop, catalog, language, layout, and photo configuration.
+- [ ] Show confirmed Cash, Visa/Mastercard, and Apple Pay/Google Pay payments in footer and confirmations.
+- [ ] Verify configurable storefront and document cloning to separate Firebase projects.
+
 - [ ] Add Albanian, Macedonian, and English localization with MKD formatting.
 - [ ] Replace services with the five core options and make services manager-editable.
 - [ ] Add product photos, inventory, atomic reservation stock updates, and manager controls.

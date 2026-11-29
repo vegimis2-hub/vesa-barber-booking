@@ -1,0 +1,10 @@
+{
+  "logo": "",
+  "hero": "/images/vesa-barber-hero.jpg",
+  "barbers.barber-vesa": "/images/barber-vesa.jpg",
+  "barbers.barber-arben": "/images/barber-arben.jpg",
+  "barbers.barber-leo": "/images/barber-leo.jpg",
+  "products.prod-matte-clay": "/images/product-styling-clay.jpg",
+  "products.prod-beard-oil": "/images/product-beard-oil.jpg",
+  "products.prod-sea-salt": "/images/product-texture-spray.jpg"
+}

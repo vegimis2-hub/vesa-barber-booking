@@ -1,0 +1,47 @@
+[
+  {
+    "id": "svc-haircut",
+    "name": "Hair Cut",
+    "description": "A clean, tailored cut finished to your preference.",
+    "duration_minutes": 30,
+    "price_cents": 35000,
+    "active": true,
+    "sortOrder": 1
+  },
+  {
+    "id": "svc-shave",
+    "name": "Shave",
+    "description": "Traditional close shave with hot towel and skin care.",
+    "duration_minutes": 20,
+    "price_cents": 20000,
+    "active": true,
+    "sortOrder": 2
+  },
+  {
+    "id": "svc-head-wash",
+    "name": "Head Wash",
+    "description": "Refreshing shampoo, scalp massage, and clean finish.",
+    "duration_minutes": 15,
+    "price_cents": 15000,
+    "active": true,
+    "sortOrder": 3
+  },
+  {
+    "id": "svc-color",
+    "name": "Color",
+    "description": "Professional hair color with consultation and finish.",
+    "duration_minutes": 60,
+    "price_cents": 70000,
+    "active": true,
+    "sortOrder": 4
+  },
+  {
+    "id": "svc-kids-haircut",
+    "name": "Kids Hair Cut",
+    "description": "A patient, comfortable haircut for children.",
+    "duration_minutes": 25,
+    "price_cents": 25000,
+    "active": true,
+    "sortOrder": 5
+  }
+]

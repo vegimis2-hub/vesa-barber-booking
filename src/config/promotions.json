@@ -1,0 +1,12 @@
+[
+  {
+    "id": "promo-welcome",
+    "title": "Midweek welcome offer",
+    "message": "Book Tuesday–Thursday and receive 15% off your visit.",
+    "discountLabel": "15% OFF",
+    "promoCode": "VESA15",
+    "validUntil": "",
+    "active": true,
+    "createdAt": "2026-11-01T09:00:00.000Z"
+  }
+]

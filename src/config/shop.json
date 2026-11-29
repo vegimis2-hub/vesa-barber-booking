@@ -1,0 +1,41 @@
+{
+  "id": "vesa",
+  "name": "Vesa Barber Shop",
+  "shortName": "Vesa",
+  "city": "Struga",
+  "country": "North Macedonia",
+  "countryCode": "MK",
+  "address": "Struga center, North Macedonia",
+  "postalCode": "6330",
+  "phoneDisplay": "+1 234 567 890",
+  "whatsappNumber": "1234567890",
+  "whatsappMessage": "Përshëndetje! Do të doja të rezervoja një termin.",
+  "currency": "MKD",
+  "currencySymbol": "ден",
+  "defaultLanguage": "sq",
+  "languages": [
+    "sq",
+    "mk",
+    "en"
+  ],
+  "hours": "Tue–Sun 09:00–19:00",
+  "schedule": {
+    "opens": "09:00",
+    "closes": "19:00",
+    "closedWeekdays": [
+      1
+    ]
+  },
+  "defaultTemplate": "classic",
+  "templates": [
+    "classic",
+    "vertical",
+    "slides"
+  ],
+  "sections": {
+    "products": true,
+    "promotions": true,
+    "location": true,
+    "whatsapp": true
+  }
+}

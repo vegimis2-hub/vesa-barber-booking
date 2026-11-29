@@ -1,3 +1,4 @@
+import { AcceptedPayments } from "@/components/AcceptedPayments";
 import { Check, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice, parseIsoDate } from "@/lib/booking-schedule";
@@ -25,6 +26,7 @@ export function BookingConfirmation({ booking, onBookAnother }: { booking: Booki
         {details.map((row) => <div key={row.label} className="flex items-baseline justify-between gap-4 py-3.5"><dt className="text-muted-foreground">{row.label}</dt><dd className="text-right font-medium">{row.value}</dd></div>)}
       </dl>
       <p className="mt-6 text-sm text-muted-foreground">{t("confirmationNote")}</p>
+      <AcceptedPayments />
       <div className="mt-7 flex flex-wrap gap-3">
         <Button type="button" variant="outline" onClick={onBookAnother}>{t("bookAnother")}</Button>
         <Button asChild variant="ghost" className="gap-2"><a href={SHOP_CONTACT.mapsUrl} target="_blank" rel="noreferrer"><MapPin className="size-4" />{t("mapDirections")}</a></Button>

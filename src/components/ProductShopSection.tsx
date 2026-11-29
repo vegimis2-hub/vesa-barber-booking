@@ -1,3 +1,6 @@
+import { AcceptedPayments } from "@/components/AcceptedPayments";
+import { ShopImage } from "@/components/ShopImage";
+import { SHOP_CONFIG } from "@/lib/shop-config";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Minus, Package, Plus, ShoppingBag } from "lucide-react";
@@ -39,7 +42,7 @@ export function ProductShopSection({ products }: { products: ShopProduct[] }) {
     <section id="shop" className="border-t border-border bg-surface-warm">
       <div className="mx-auto max-w-6xl px-6 py-16 sm:px-10 sm:py-24">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><p className="mb-3 text-xs font-semibold tracking-[0.2em] text-brass uppercase">Vesa · Struga</p><h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t("shopTitle")}</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">{t("shopText")}</p></div>
+          <div><p className="mb-3 text-xs font-semibold tracking-[0.2em] text-brass uppercase">{SHOP_CONFIG.shortName} · {SHOP_CONFIG.city}</p><h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t("shopTitle")}</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground sm:text-base">{t("shopText")}</p></div>
           <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">{products.filter((p) => p.stockQuantity > 0).length} {t("readyPickup")}</p>
         </div>
         {products.length === 0 ? <p className="mt-10 rounded-md border bg-card px-6 py-10 text-center text-sm text-muted-foreground">{t("noProducts")}</p> : (
@@ -49,7 +52,7 @@ export function ProductShopSection({ products }: { products: ShopProduct[] }) {
               return (
                 <article key={product.id} className="group overflow-hidden rounded-md border bg-card transition-shadow hover:shadow-md">
                   <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
-                    {product.imageUrl ? <img src={product.imageUrl} alt={product.name} className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" /> : <span className="flex size-full items-center justify-center"><Package className="size-12 text-muted-foreground" /></span>}
+                    {product.imageUrl ? <ShopImage src={product.imageUrl} alt={product.name} className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" /> : <span className="flex size-full items-center justify-center"><Package className="size-12 text-muted-foreground" /></span>}
                     <span className="absolute left-3 top-3 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold text-card-foreground shadow-sm">{available ? `${product.stockQuantity} ${t("inStock")}` : t("outOfStock")}</span>
                   </div>
                   <div className="flex min-h-56 flex-col justify-between p-5">
@@ -64,9 +67,9 @@ export function ProductShopSection({ products }: { products: ShopProduct[] }) {
       </div>
       <Dialog open={activeProduct !== null} onOpenChange={(open) => !open && closeDialog()}>
         <DialogContent className="sm:max-w-md">
-          {confirmed ? <div className="py-2"><div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-success text-success-foreground"><Check className="size-4" /></span><div><p className="text-xs font-medium tracking-[0.16em] text-brass uppercase">{t("reservationCode")} {confirmed.reservationCode}</p><DialogTitle className="text-2xl">{t("reservedPickup")}</DialogTitle></div></div><DialogDescription className="mt-4 text-sm"><strong>{confirmed.quantity} × {confirmed.productName}</strong> ({formatPrice(confirmed.totalPriceCents)}) · {confirmed.firstName} {confirmed.lastName}</DialogDescription><Button type="button" onClick={closeDialog} className="mt-6 w-full">{t("done")}</Button></div> : activeProduct ? <>
+          {confirmed ? <div className="py-2"><div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-success text-success-foreground"><Check className="size-4" /></span><div><p className="text-xs font-medium tracking-[0.16em] text-brass uppercase">{t("reservationCode")} {confirmed.reservationCode}</p><DialogTitle className="text-2xl">{t("reservedPickup")}</DialogTitle></div></div><DialogDescription className="mt-4 text-sm"><strong>{confirmed.quantity} × {confirmed.productName}</strong> ({formatPrice(confirmed.totalPriceCents)}) · {confirmed.firstName} {confirmed.lastName}</DialogDescription><AcceptedPayments /><Button type="button" onClick={closeDialog} className="mt-6 w-full">{t("done")}</Button></div> : activeProduct ? <>
             <DialogHeader><DialogTitle className="text-2xl">{t("reserveProduct")}: {activeProduct.name}</DialogTitle><DialogDescription>{formatPrice(activeProduct.priceCents)} · {t("payPickup")}</DialogDescription></DialogHeader>
-            <form onSubmit={handleSubmit} noValidate className="mt-2 space-y-4">
+            <AcceptedPayments /><form onSubmit={handleSubmit} noValidate className="mt-2 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="res-first-name">{t("name")}</Label><Input id="res-first-name" required autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="res-last-name">{t("surname")}</Label><Input id="res-last-name" required autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div></div>
               <div className="space-y-1.5"><Label htmlFor="res-phone">{t("phone")}</Label><Input id="res-phone" type="tel" required autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+389 70 123 456" /></div>
               <div className="flex items-center justify-between rounded-md border bg-secondary/40 px-4 py-3"><span className="text-sm font-medium">{t("quantity")}</span><div className="flex items-center gap-3"><Button type="button" variant="outline" size="icon" className="size-8" aria-label="−" onClick={() => setQuantity((q) => Math.max(1, q - 1))}><Minus className="size-3.5" /></Button><span className="w-6 text-center text-sm font-semibold tabular-nums">{quantity}</span><Button type="button" variant="outline" size="icon" className="size-8" aria-label="+" onClick={() => setQuantity((q) => Math.min(20, activeProduct.stockQuantity, q + 1))}><Plus className="size-3.5" /></Button></div></div>

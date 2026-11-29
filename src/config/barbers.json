@@ -1,0 +1,58 @@
+[
+  {
+    "id": "barber-vesa",
+    "name": "Vesa",
+    "role": "Master Barber & Founder",
+    "workDays": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "workStart": "09:00",
+    "workEnd": "19:00",
+    "holidays": [],
+    "active": true,
+    "sortOrder": 1,
+    "photoKey": "barbers.barber-vesa"
+  },
+  {
+    "id": "barber-arben",
+    "name": "Arben",
+    "role": "Senior Barber",
+    "workDays": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "workStart": "09:00",
+    "workEnd": "19:00",
+    "holidays": [],
+    "active": true,
+    "sortOrder": 2,
+    "photoKey": "barbers.barber-arben"
+  },
+  {
+    "id": "barber-leo",
+    "name": "Leo",
+    "role": "Classic Cuts & Shaves",
+    "workDays": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "workStart": "11:00",
+    "workEnd": "19:00",
+    "holidays": [],
+    "active": true,
+    "sortOrder": 3,
+    "photoKey": "barbers.barber-leo"
+  }
+]

@@ -19,8 +19,8 @@ import {
 } from "@/lib/shop-models";
 
 const BARBERS: ShopBarber[] = [
-  { id: "barber-vesa", name: "Vesa", role: "Master Barber & Founder" },
-  { id: "barber-arben", name: "Arben", role: "Senior Barber" },
+  { id: "barber-vesa", name: "Vesa", role: "Master Barber & Founder", photoUrl: "", workDays: [0, 2, 3, 4, 5, 6], workStart: "09:00", workEnd: "19:00", holidays: [] },
+  { id: "barber-arben", name: "Arben", role: "Senior Barber", photoUrl: "", workDays: [0, 2, 3, 4, 5, 6], workStart: "09:00", workEnd: "19:00", holidays: [] },
 ];
 
 describe("Vesa Barber Shop schedule rules", () => {
